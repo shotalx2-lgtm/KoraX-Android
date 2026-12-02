@@ -84,7 +84,7 @@
     var state=live?'live':finished?'ft':'ns';
     var kickoff=String(row.startTime||row.kickoff_at||row.start_time||row.matchDate||row.match_date||'');
     var parsed=kickoff?new Date(kickoff):null;
-    var time=parsed&&Number.isFinite(parsed.getTime())?parsed.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'';
+    var hasKickoffTime=/(?:T|\\s)\\d{2}:\\d{2}/.test(kickoff);\n    var time=hasKickoffTime&&parsed&&Number.isFinite(parsed.getTime())?parsed.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'';
     var hs=row.homeScore??row.home_score,as=row.awayScore??row.away_score;
     var homeTeam=row.homeTeam||{},awayTeam=row.awayTeam||{};
     var homeLogo=homeTeam.crest||homeTeam.logoUrl||row.homeLogo||row.home_image||'';
