@@ -228,12 +228,27 @@
         var item=cached.data;
         if(!item.detailAvailable)return null;
         var events=Array.isArray(item.events)?item.events.map(function(x){return{
-          minute:x.minute||x.time||x.clock||'',type:String(x.typeName||x.type&& (x.type.name||x.type.text)||x.type||''),
+          minute:x.minute||x.time||x.clock||'',type:String(x.type_name||x.typeName||x.type&& (x.type.name||x.type.text)||x.type||''),
           player:x.player_name||x.playerName||x.player||'',detail:x.detail||x.description||''
         };}):[];
+        var lineups=Array.isArray(item.lineups)?item.lineups:[];
+        var rosters=['home','away'].map(function(side){
+          var teamName=side==='home'?item.home:item.away;
+          var players=lineups.filter(function(p){return p&&(p.side===side||p.team_name===teamName);}).map(function(p){
+            var name=p.player_name||p.name||'';
+            return{starter:!p.is_substitute,jersey:p.shirt_number||p.number||'',position:p.position_name||p.position||'',
+              athlete:{displayName:name,name:name,jersey:p.shirt_number||p.number||''}};
+          }).filter(function(p){return p.athlete.displayName;});
+          return{team:{name:teamName},roster:players};
+        }).filter(function(g){return g.roster.length;});
+        var statRows=Array.isArray(item.statistics)?item.statistics:[];
+        var statistics=statRows.length?[{stats:statRows.map(function(s){
+          var label=String(s.name||s.label||'إحصائية')+(s.team?' • '+s.team:'');
+          return{name:label,value:s.value??'',displayValue:s.value??''};
+        })}]:null;
         return{header:{home:item.home,away:item.away,competition:item.competitionName,status:item.status},
-          events:events,boxscore:item.statistics||null,rosters:item.lineups||null,plays:item.plays||null,
-          statistics:item.statistics||null,lineups:item.lineups||[],source:'KORAX SportScore cache'};
+          events:events,boxscore:statistics,rosters:rosters,plays:item.plays||null,
+          statistics:statistics,lineups:lineups,source:'KORAX SportScore cache'};
       }
     }
     var slug=SL[leagueKey];if(!slug||!eventId)return null;
