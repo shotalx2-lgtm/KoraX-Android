@@ -179,7 +179,7 @@
       if(mapped.length)return mapped;
     }
     var slug=SL[leagueKey];if(!slug)return null;
-    var data=await fetchJSON(SITE+'site.api.espn.com/apis/site/v2/sports/soccer/'+slug+'/standings',15*60*1000);
+    var data=await fetchJSON(SITE+'site/v2/sports/soccer/'+slug+'/standings',15*60*1000);
     var entries=[];
     if(data){(data.children||[data]).forEach(function(child){var a=child&&child.standings&&child.standings.entries;if(Array.isArray(a))entries=entries.concat(a);});if(!entries.length&&data.standings&&Array.isArray(data.standings.entries))entries=data.standings.entries;}
     var rows=entries.map(function(entry){var t=entry.team||{},name=t.displayName||t.name||t.shortDisplayName||'';if(!name)return null;var s=numericStats(entry),logo=(t.logos&&t.logos[0]&&t.logos[0].href)||t.logo||'';return{name:name,p:val(s,['gamesPlayed','appearances']),w:val(s,['wins']),d:val(s,['ties','draws']),l:val(s,['losses']),gf:val(s,['pointsFor','goalsFor']),ga:val(s,['pointsAgainst','goalsAgainst']),pts:val(s,['points']),form:s.streak||s.form||entry.form||'',logo:https(logo)?logo:'',teamId:t.id||'',league:leagueKey,source:'ESPN'};}).filter(Boolean);
