@@ -1,16 +1,16 @@
-const C = 'kx5';
+const C = 'kx6';
 const A = [
   'index.html', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',
-  'sounds/card.wav', 'sounds/cheer.wav', 'sounds/ft.wav', 'sounds/goal.wav',
-  'sounds/ht.wav', 'sounds/kickoff.wav', 'sounds/news.wav', 'sounds/notif.wav',
-  'sounds/penalty.wav', 'sounds/second.wav', 'sounds/sub.wav', 'sounds/var.wav'
+  'sounds/card.mp3', 'sounds/cheer.mp3', 'sounds/ft.mp3', 'sounds/goal.mp3',
+  'sounds/ht.mp3', 'sounds/kickoff.mp3', 'sounds/news.mp3', 'sounds/notif.mp3',
+  'sounds/penalty.mp3', 'sounds/second.mp3', 'sounds/sub.mp3', 'sounds/var.mp3'
 ];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(C);
     await cache.addAll(A);
-    try { await cache.add('./'); } catch (_) { /* The Android asset virtual root may not expose a directory index. */ }
+    try { await cache.add('./'); } catch (_) {}
     await self.skipWaiting();
   })());
 });
