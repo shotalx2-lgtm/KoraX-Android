@@ -1,0 +1,2 @@
+KORAX preview deployment trigger.
+The hosted preview uses the real KORAX web app and public data connectors.
