@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/korax-uploaded
-          cat uploaded-app/payload/part-*.b64 | base64 --decode | tar -xJf - -C /tmp/korax-uploaded
+          cat uploaded-app/payload/part-00a.b64 uploaded-app/payload/part-00b.b64 uploaded-app/payload/part-00c.b64 uploaded-app/payload/part-00d.b64 uploaded-app/payload/part-00e.b64 uploaded-app/payload/part-00f.b64 uploaded-app/payload/part-00g.b64 uploaded-app/payload/part-00h.b64 uploaded-app/payload/part-00i.b64 uploaded-app/payload/part-01.b64 uploaded-app/payload/part-02.b64 uploaded-app/payload/part-03.b64 uploaded-app/payload/part-04.b64 uploaded-app/payload/part-05.b64 uploaded-app/payload/part-06.b64 | base64 --decode | tar -xJf - -C /tmp/korax-uploaded
           test -s /tmp/korax-uploaded/www/index.html
           test -s /tmp/korax-uploaded/www/sources.js
           test -s /tmp/korax-uploaded/tests/sources.test.cjs
