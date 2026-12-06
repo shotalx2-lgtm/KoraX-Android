@@ -94,9 +94,8 @@ jobs:
               raise SystemExit('Expected Android applicationId not found')
           gradle.write_text(config.replace("applicationId 'com.korax.app'", "applicationId 'com.korax.news'"), encoding='utf-8')
           PY
-          mkdir -p android/app/src/main/res/mipmap-hdpi
-          cp android/app/src/main/assets/public/icons/icon-192.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           test -s android/app/src/main/assets/public/index.html
+          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
 
       - name: Accept Android SDK licenses and install platform packages
         shell: bash
