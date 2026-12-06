@@ -1,0 +1,116 @@
+name: Build Kora X uploaded app APK
+
+on:
+  push:
+    branches:
+      - korax-uploaded-build-20261206
+    paths:
+      - '.github/workflows/android-uploaded.yml'
+      - 'uploaded-app/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Restore uploaded app and verify payload integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/korax-uploaded
+          cat uploaded-app/payload/part-*.b64 | base64 --decode | tar -xJf - -C /tmp/korax-uploaded
+          test -s /tmp/korax-uploaded/www/index.html
+          test -s /tmp/korax-uploaded/www/sources.js
+          test -s /tmp/korax-uploaded/tests/sources.test.cjs
+          node --check /tmp/korax-uploaded/www/sources.js
+          node /tmp/korax-uploaded/tests/sources.test.cjs
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('/tmp/korax-uploaded/www/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+            .filter(m => !/\\bsrc\\s*=/.test(m[1]) && m[2].trim());
+          if (scripts.length !== 1) throw new Error('Expected one inline application script');
+          new Function(scripts[0][2]);
+          console.log('Inline application JavaScript syntax OK');
+          NODE
+
+      - name: Install app assets and sync native bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf android/app/src/main/assets/public
+          mkdir -p android/app/src/main/assets/public
+          cp -a /tmp/korax-uploaded/www/. android/app/src/main/assets/public/
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path('android/app/src/main/java/com/korax/app/MainActivity.java')
+          text = main.read_text(encoding='utf-8')
+          old = '(أخبار كرة القدم العالمية OR كرة القدم OR الدوري الإنجليزي OR دوري أبطال أوروبا OR الدوري الإسباني OR الدوري الإيطالي OR الدوري الألماني OR الدوري الفرنسي OR الدوري المصري OR دوري روشن OR كأس العالم OR كأس أمم أفريقيا OR كوبا ليبرتادوريس) when:7d'
+          new = '(أخبار كرة القدم العالمية OR كرة القدم OR الدوري الإنجليزي OR دوري أبطال أوروبا OR الدوري الإسباني OR الدوري الإيطالي OR الدوري الألماني OR الدوري الفرنسي OR الدوري المصري OR دوري روشن OR كأس العالم OR كأس أمم أفريقيا OR كوبا ليبرتادوريس OR انتقالات كرة القدم OR سوق الانتقالات OR صفقة انتقال OR تجديد عقد لاعب OR إعارة لاعب OR إصابة لاعب OR إصابات كرة القدم) when:7d'
+          if old not in text:
+              raise SystemExit('Expected Arabic RSS query not found; refusing an unverified patch')
+          main.write_text(text.replace(old, new), encoding='utf-8')
+          gradle = Path('android/app/build.gradle')
+          config = gradle.read_text(encoding='utf-8')
+          if "applicationId 'com.korax.app'" not in config:
+              raise SystemExit('Expected Android applicationId not found')
+          gradle.write_text(config.replace("applicationId 'com.korax.app'", "applicationId 'com.korax.news'"), encoding='utf-8')
+          PY
+          mkdir -p android/app/src/main/res/mipmap-hdpi
+          cp android/app/src/main/assets/public/icons/icon-192.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          test -s android/app/src/main/assets/public/index.html
+
+      - name: Accept Android SDK licenses and install platform packages
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Build installable debug APK
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK and calculate SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          ls -lh "$APK" "$APK.sha256"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KoraX-connected-debug-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
