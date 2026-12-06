@@ -55,10 +55,12 @@ jobs:
           node - <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('/tmp/korax-uploaded/www/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-            .filter(m => !/\\bsrc\\s*=/.test(m[1]) && m[2].trim());
-          if (scripts.length !== 1) throw new Error('Expected one inline application script');
-          new Function(scripts[0][2]);
+          const open = html.indexOf('<script');
+          const start = html.indexOf('>', open) + 1;
+          const end = html.indexOf('</script>', start);
+          if (open < 0 || start <= 0 || end <= start) throw new Error('Inline application script not found');
+          if (html.indexOf('<script', end) !== -1) throw new Error('Unexpected additional script block');
+          new Function(html.slice(start, end));
           console.log('Inline application JavaScript syntax OK');
           NODE
 
