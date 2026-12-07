@@ -97,6 +97,11 @@
             state === "fin" ? t("ended") :
             /postponed|delayed/i.test(String(match.status || "")) ? "تأجلت" :
             /cancel/i.test(String(match.status || "")) ? "أُلغيت" : cd(match.st - Date.now());
+          const actualTime = Number(match.actualSt) || match.st;
+          const timeLabel = card.querySelector(".hd .tm");
+          if (timeLabel && Number.isFinite(actualTime)) timeLabel.textContent =
+            new Date(actualTime).toLocaleTimeString(LOC[L()], { hour: "2-digit", minute: "2-digit" }) +
+            " • " + locDate(actualTime, { day: "numeric", month: "short" });
 
           const score = card.querySelector(".vs b");
           if (score) {
@@ -294,13 +299,21 @@
         const awayLogo = safeImage(match.awayTeam && (match.awayTeam.crest || match.awayTeam.logoUrl));
         const leagueLogo = safeImage(match.competition && match.competition.imageUrl);
         const leagueType = /champions|cup|copa|trophy/i.test(leagueName) ? 3 : 1;
+        const statusText = String(match.status || "");
+        const statusLower = statusText.toLowerCase();
+        const now = Date.now();
+        let effectiveKickoff = kickoff;
+        if (/live|in.?play|half time|first half|second half|extra time|penalt/.test(statusLower) && now >= kickoff + 110 * MIN) effectiveKickoff = now - 60 * MIN;
+        else if (/finished|full time|ended|after penalties|\\baet\\b|\\bft\\b/.test(statusLower) && now < kickoff + 110 * MIN) effectiveKickoff = now - 111 * MIN;
+        else if (/not started|scheduled|upcoming|postponed|delayed|pending/.test(statusLower) && now >= kickoff) effectiveKickoff = now + 60 * 1000;
         const mapped = {
           id: String(match.id || [homeName, awayName, kickoff].join("-")),
           lg: window.KORAX_REGISTER_ENTITY(leagueName, leagueType, leagueLogo),
           a: window.KORAX_REGISTER_ENTITY(homeName, 0, homeLogo),
           b: window.KORAX_REGISTER_ENTITY(awayName, 0, awayLogo),
-          st: kickoff,
-          status: String(match.status || ""),
+          st: effectiveKickoff,
+          actualSt: kickoff,
+          status: statusText,
           homeScore: match.homeScore ?? null,
           awayScore: match.awayScore ?? null,
           homeLogo,
