@@ -23,6 +23,10 @@ jobs:
       - name: Restore reviewed KoraX project
         shell: bash
         run: |
+          mkdir -p /tmp/korax-preserve/korax-app
+          for f in korax-app/index.html korax-app/sw.js korax-app/features.js; do
+            if [ -f "$GITHUB_WORKSPACE/$f" ]; then cp "$GITHUB_WORKSPACE/$f" "/tmp/korax-preserve/$f"; fi
+          done
           cat > /tmp/korax-payload.b64 <<'KORAX_PAYLOAD'
           /Td6WFoAAATm1rRGBMC2qA+A8BohARYAAAAAABm3dU/hcI3v/l0AJZvKRiKJlJrQ8ioVGDh4IWD9
           XdKmgFk5oB7m2RM8wd7U3Kn6hn+CkYIxY8+LqFvSRJ/5kZnpoXUJBtbbVIdeBjeNaLdBAIPYeUxr
@@ -4430,6 +4434,9 @@ jobs:
           Tzt8TNEAAdKoD4DwGr+ufIyxxGf7AgAAAAAEWVo=
           KORAX_PAYLOAD
           base64 --decode /tmp/korax-payload.b64 | tar -xJf - --strip-components=1 -C "$GITHUB_WORKSPACE"
+          for f in index.html sw.js features.js; do
+            if [ -f "/tmp/korax-preserve/korax-app/$f" ]; then cp "/tmp/korax-preserve/korax-app/$f" "$GITHUB_WORKSPACE/korax-app/$f"; fi
+          done
           test -f android/app/build.gradle
           test -f android/app/src/main/java/com/korax/app/MainActivity.java
 
