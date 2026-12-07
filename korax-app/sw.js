@@ -1,6 +1,6 @@
-const C = 'kx6';
+const C = 'kx5';
 const A = [
-  'index.html', 'features.js', 'config.js', 'manifest.webmanifest',
+  'index.html', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',
   'sounds/card.wav', 'sounds/cheer.wav', 'sounds/ft.wav', 'sounds/goal.wav',
   'sounds/ht.wav', 'sounds/kickoff.wav', 'sounds/news.wav', 'sounds/notif.wav',
