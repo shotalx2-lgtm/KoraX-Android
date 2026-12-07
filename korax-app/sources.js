@@ -4,9 +4,10 @@
 (() => {
   const API = "https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-api";
   const PUBLIC_KEY = "sb_publishable_qGcLhGeCxVU5MvFVQ2YlPQ_XKGS42QW";
+  const ANON_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3cnNqbWRjaXZkbHV6dG5ocHhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NTgwOTMsImV4cCI6MjExMDQzNDA5M30.2agIjHrnIGtiFu_QAzrNSW5T1e-9s8Z0W4C4ahg1-KM";
   const headers = {
     apikey: PUBLIC_KEY,
-    Authorization: "Bearer " + PUBLIC_KEY,
+    Authorization: "Bearer " + ANON_TOKEN,
     Accept: "application/json"
   };
 
