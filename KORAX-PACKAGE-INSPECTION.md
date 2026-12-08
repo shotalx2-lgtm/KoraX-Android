@@ -751,6 +751,15 @@ mk("أرسنال","Arsenal","Arsenal","Arsenal","AR","#ef0107",0);mk("تشيلس
 })();
 
 ## Feature markers
+KoraX/capacitor-app/package.json:8:    "check": "node --check www/sources.js && node --check tests/sources.test.cjs && node scripts/check-inline.cjs"
+KoraX/capacitor-app/README.md:3:The APK workflow builds this folder. The original supplied UI remains in `www/index.html`; `www/sources.js` is the source manager.
+KoraX/capacitor-app/README.md:20:- Primary: `korax-api` Supabase Edge Function.
+KoraX/capacitor-app/README.md:21:- Fallback: `korax-web-hub` for news and matches.
+KoraX/capacitor-app/README.md:22:- The manager tries available endpoints, retries temporary errors, records provider failures with a cooldown, reads the hub configuration for discovered endpoint bases, validates HTTPS image links, normalizes text, removes duplicate articles/matches, and keeps a local cache for temporary offline use.
+KoraX/capacitor-app/README.md:23:- When all live sources fail, the app shows no new live records or a previously cached response; it does not inject sample articles or sample matches.
+KoraX/capacitor-app/README.md:24:- Entity search/profile, competition standings, and top-scorer requests use the existing `korax-api` routes.
+KoraX/capacitor-app/README.md:28:Background Android push notifications are not active in this build because FCM credentials and the native notification configuration have not been supplied. The notification page states this limitation instead of presenting a fake test notification.
+KoraX/capacitor-app/capacitor.config.json:2:  "appId": "com.korax.news",
 KoraX/capacitor-app/www/sources.js:2: * Uses the existing KORAX API first, then the lightweight web hub as a fallback.
 KoraX/capacitor-app/www/sources.js:9:    "https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-api",
 KoraX/capacitor-app/www/sources.js:10:    "https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-web-hub"
@@ -794,7 +803,7 @@ KoraX/capacitor-app/www/sources.js:283:      const results = await Promise.allSe
 KoraX/capacitor-app/www/sources.js:284:      return { news: results[0], matches: results[1], health: health() };
 KoraX/capacitor-app/www/sources.js:290:    return { discovered, providers: [...providerState.entries()].map(([name, state]) => ({ name, failures: state.failures, coolingDown: state.retryAt > Date.now(), lastSuccess: state.lastSuccess || null })) };
 KoraX/capacitor-app/www/sources.js:292:  window.KORAX_SOURCES_TEST = { safeUrl, normalizeNews, normalizeMatches, entityId };
-KoraX/capacitor-app/capacitor.config.json:2:  "appId": "com.korax.news",
+KoraX/capacitor-app/package.json:8:    "check": "node --check www/sources.js && node --check tests/sources.test.cjs && node scripts/check-inline.cjs"
 KoraX/capacitor-app/README.md:3:The APK workflow builds this folder. The original supplied UI remains in `www/index.html`; `www/sources.js` is the source manager.
 KoraX/capacitor-app/README.md:20:- Primary: `korax-api` Supabase Edge Function.
 KoraX/capacitor-app/README.md:21:- Fallback: `korax-web-hub` for news and matches.
@@ -802,20 +811,7 @@ KoraX/capacitor-app/README.md:22:- The manager tries available endpoints, retrie
 KoraX/capacitor-app/README.md:23:- When all live sources fail, the app shows no new live records or a previously cached response; it does not inject sample articles or sample matches.
 KoraX/capacitor-app/README.md:24:- Entity search/profile, competition standings, and top-scorer requests use the existing `korax-api` routes.
 KoraX/capacitor-app/README.md:28:Background Android push notifications are not active in this build because FCM credentials and the native notification configuration have not been supplied. The notification page states this limitation instead of presenting a fake test notification.
-KoraX/capacitor-app/package.json:8:    "check": "node --check www/sources.js && node --check tests/sources.test.cjs && node scripts/check-inline.cjs"
-KoraX/AUDIT-REPORT.md:5:Reviewed the exact package used by the GitHub Actions APK workflow: `KoraX/capacitor-app/`, including the HTML app, source adapter, package/build files, and tests. Also inspected the separate legacy Android/PWA tree in the repository, the separately supplied intelligent-engine archive, and the current KORAX API/web-hub interfaces. The repository README and workflow confirm that the APK being built is the uploaded-design package; the older `android/` and `korax-app/` tree is not included in that APK and was not overwritten.
-KoraX/AUDIT-REPORT.md:9:1. **Source integration was incomplete.** The app used only the lightweight web hub. The adapter now uses the existing `korax-api` as primary and the web hub as fallback for news/matches.
-KoraX/AUDIT-REPORT.md:10:2. **No real source failover state.** Added per-provider retry, exponential cooldown, health reporting, endpoint discovery from hub config, HTTPS validation, and stale-cache fallback.
-KoraX/AUDIT-REPORT.md:11:3. **Duplicate handling was too weak.** News deduplication now checks canonical URL and normalized title; match deduplication checks source ID and teams/kickoff.
-KoraX/AUDIT-REPORT.md:13:5. **External text could contain markup.** Source text is stripped/normalized before display; images must use HTTPS URLs.
-KoraX/AUDIT-REPORT.md:14:6. **No match detail interaction.** Match cards now open details and display available events, statistics, and lineups.
-KoraX/AUDIT-REPORT.md:15:7. **Standings/player discovery was missing from the UI.** Added remote entity search/profile views, standings tables, and top-scorer lists where the backend has records.
-KoraX/AUDIT-REPORT.md:18:10. **Notification test was misleading.** Removed the simulated test notification and clearly state that background delivery is not configured.
-KoraX/AUDIT-REPORT.md:19:11. **Sample news/match fixtures were embedded.** Removed sample news and match arrays from the production app. No sample match/news records are used as fallback.
-KoraX/AUDIT-REPORT.md:24:- `npm run check`: **passed** (source syntax, test syntax, and inline app script parsing).
-KoraX/AUDIT-REPORT.md:25:- Tests cover real-only mode, normalization, duplicate filtering, safe URLs/text, API schema mapping, retry, fallback, provider cooldown reporting, entity profile/catalogue calls, standings, and top scorers.
-KoraX/AUDIT-REPORT.md:31:- League coverage and player/club photo completeness depend on records currently available in the KORAX backend. Missing images fall back to initials.
-KoraX/AUDIT-REPORT.md:32:- Background push requires Firebase project credentials and native setup; it is not active.
+KoraX/capacitor-app/capacitor.config.json:2:  "appId": "com.korax.news",
 KoraX/capacitor-app/www/sources.js:2: * Uses the existing KORAX API first, then the lightweight web hub as a fallback.
 KoraX/capacitor-app/www/sources.js:9:    "https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-api",
 KoraX/capacitor-app/www/sources.js:10:    "https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-web-hub"
@@ -859,23 +855,15 @@ KoraX/capacitor-app/www/sources.js:283:      const results = await Promise.allSe
 KoraX/capacitor-app/www/sources.js:284:      return { news: results[0], matches: results[1], health: health() };
 KoraX/capacitor-app/www/sources.js:290:    return { discovered, providers: [...providerState.entries()].map(([name, state]) => ({ name, failures: state.failures, coolingDown: state.retryAt > Date.now(), lastSuccess: state.lastSuccess || null })) };
 KoraX/capacitor-app/www/sources.js:292:  window.KORAX_SOURCES_TEST = { safeUrl, normalizeNews, normalizeMatches, entityId };
-KoraX/capacitor-app/capacitor.config.json:2:  "appId": "com.korax.news",
-KoraX/capacitor-app/README.md:3:The APK workflow builds this folder. The original supplied UI remains in `www/index.html`; `www/sources.js` is the source manager.
-KoraX/capacitor-app/README.md:20:- Primary: `korax-api` Supabase Edge Function.
-KoraX/capacitor-app/README.md:21:- Fallback: `korax-web-hub` for news and matches.
-KoraX/capacitor-app/README.md:22:- The manager tries available endpoints, retries temporary errors, records provider failures with a cooldown, reads the hub configuration for discovered endpoint bases, validates HTTPS image links, normalizes text, removes duplicate articles/matches, and keeps a local cache for temporary offline use.
-KoraX/capacitor-app/README.md:23:- When all live sources fail, the app shows no new live records or a previously cached response; it does not inject sample articles or sample matches.
-KoraX/capacitor-app/README.md:24:- Entity search/profile, competition standings, and top-scorer requests use the existing `korax-api` routes.
-KoraX/capacitor-app/README.md:28:Background Android push notifications are not active in this build because FCM credentials and the native notification configuration have not been supplied. The notification page states this limitation instead of presenting a fake test notification.
-KoraX/capacitor-app/package.json:8:    "check": "node --check www/sources.js && node --check tests/sources.test.cjs && node scripts/check-inline.cjs"
-KoraX/README.md:6:| `preview/` | A browser-openable preview generated from the same Android web app and source adapter. |
-KoraX/README.md:13:- Uses the existing KORAX API as the primary data service and the KORAX web hub as a fallback for news and matches.
-KoraX/README.md:14:- Includes retry/backoff, per-provider health state, cached stale-data fallback, duplicate-news filtering, duplicate-match filtering, and safe URL/text normalization.
-KoraX/README.md:15:- Supports live/upcoming/finished match lists, match details when the source has them, competition standings, top scorers, searchable team/player/competition records, entity profiles, and device-local favorites.
-KoraX/README.md:20:- The current server catalogue and source coverage do not guarantee every league, player, historical match, photo, or crest. Missing verified images fall back to initials.
-KoraX/README.md:21:- Android background push delivery is not configured; the notification settings are local preferences only.
-KoraX/README.md:24:- Automated tests and JavaScript checks pass, but real-device installation, notification behavior, and live-source response quality still require phone testing.
-KoraX/native-starter/docs/AUDIO.md:15:Call `LeagueSoundPlayer(context).play("ucl", settings.sound)` when a league icon is tapped.
+KoraX/preview/src/app2.js:31: const tabs=[["home","news",t("news")],["match","pitch",t("matches")],["fav","star",t("favs")],["set","gear",t("settings")]];
+KoraX/preview/src/app2.js:45:  <div class="sh"><h3>${t("news")}</h3><a data-a="refresh">${t("refresh")}</a></div>
+KoraX/preview/src/app2.js:47:  <div id="feed">${Lz.length?Lz.map(card).join(""):`<div class="empty">${I("search")}<div>${t("nonews")}</div></div>`}</div></div>`;
+KoraX/preview/src/app2.js:62:  <div class="sh"><h3>${t("favnews")}</h3></div><div id="feed">${S.fav.size?(Lz.length?Lz.map(card).join(""):`<div class="empty">${I("search")}<div>${t("nonews")}</div></div>`):`<div class="empty">${I("star")}<div>${t("nofav")}</div></div>`}</div>
+KoraX/preview/src/app2.js:67:  const rows=[["app","sun"],["lang","globe"],["notif","bell"],["news","news"],["sound","vol"],["priv","shield"],["store","box"],["about","info"]];
+KoraX/preview/src/app2.js:75: const titles={app:"s_app",lang:"s_lang",notif:"s_notif",news:"s_news",sound:"s_sound",priv:"s_priv",store:"s_store",about:"s_about",acc:"myacc",blk:"blocked",pp:"privacy",tt:"terms"};ti=t(titles[sp]);
+KoraX/preview/src/app2.js:78: if(sp=="lang")h=[["lang","applang"],["nlang","newslang"]].map(x=>`<div class="sec">${t(x[1])}</div><div class="grp">${NAT.map((n,j)=>`<div class="opt ${S.set[x[0]]==j?"on":""}" data-a="lg" data-k="${x[0]}" data-n="${j}"><div class="cd">${LN[j].toUpperCase()}</div><div class="t">${n}</div><span class="ok">${I("check")}</span></div>`).join("")}</div>`).join("");
+KoraX/preview/src/app2.js:79: if(sp=="notif")h=`<div class="grp">${sw("notif","bell","n_news","n_newsd")}${sw("breaking","bolt","n_brk","n_brkd")}${sw("quiet","clock","n_quiet","n_quietd")}</div><div class="sec"> </div><button class="btn ghost" data-a="ptest">${I("bell",20)}${t("n_test")}</button>`;
+KoraX/preview/src/app2.js:80: if(sp=="news")h=`<div class="grp">${seg("sort","filter","sort","",[["foryou",t("foryou")],["new",t("newest")],["top",t("top")]])}${sw("auto","refresh","auto","autod")}${sw("wifiImg","wifi","wifiimg","wifiimgd")}</div>`;
 KoraX/preview/src/app1.js:2:const mk=(ar,en,fr,es,c,col,ty)=>E.push({n:[ar,en,fr,es],c,col,ty});
 KoraX/preview/src/app1.js:12:N.push(
 KoraX/preview/src/app1.js:13:{e:15,h:2,g:"match",t:["أرسنال يستعد لقمة لندن بتشكيل شبه كامل","Arsenal near full strength for London derby","Arsenal quasi au complet pour le derby londonien","El Arsenal, casi completo para el derbi londinense"],b:["عاد معظم المصابين للتدريبات الجماعية قبل المباراة المرتقبة.","Most injured players returned to group training before the big match.","La plupart des blessés ont repris l'entraînement collectif.","La mayoría de lesionados volvió al entrenamiento grupal."]},
@@ -899,15 +887,6 @@ KoraX/preview/src/app3.js:81: if(a=="refresh"||a=="retry")doRefresh();
 KoraX/preview/src/app3.js:127: if(a=="ptest")showPush(13);
 KoraX/preview/src/app3.js:138:(async()=>{try{if(SRC.news){const n=await SRC.news();if(Array.isArray(n)){N.length=0;n.forEach(x=>N.push(x));R=N.map(()=>({like:0,mine:0}));C=N.map(()=>[])}}
 KoraX/preview/src/app3.js:139: if(SRC.matches){const m=await SRC.matches();if(Array.isArray(m)){M.length=0;m.forEach(x=>M.push(x))}}}catch(e){}
-KoraX/preview/src/app2.js:31: const tabs=[["home","news",t("news")],["match","pitch",t("matches")],["fav","star",t("favs")],["set","gear",t("settings")]];
-KoraX/preview/src/app2.js:45:  <div class="sh"><h3>${t("news")}</h3><a data-a="refresh">${t("refresh")}</a></div>
-KoraX/preview/src/app2.js:47:  <div id="feed">${Lz.length?Lz.map(card).join(""):`<div class="empty">${I("search")}<div>${t("nonews")}</div></div>`}</div></div>`;
-KoraX/preview/src/app2.js:62:  <div class="sh"><h3>${t("favnews")}</h3></div><div id="feed">${S.fav.size?(Lz.length?Lz.map(card).join(""):`<div class="empty">${I("search")}<div>${t("nonews")}</div></div>`):`<div class="empty">${I("star")}<div>${t("nofav")}</div></div>`}</div>
-KoraX/preview/src/app2.js:67:  const rows=[["app","sun"],["lang","globe"],["notif","bell"],["news","news"],["sound","vol"],["priv","shield"],["store","box"],["about","info"]];
-KoraX/preview/src/app2.js:75: const titles={app:"s_app",lang:"s_lang",notif:"s_notif",news:"s_news",sound:"s_sound",priv:"s_priv",store:"s_store",about:"s_about",acc:"myacc",blk:"blocked",pp:"privacy",tt:"terms"};ti=t(titles[sp]);
-KoraX/preview/src/app2.js:78: if(sp=="lang")h=[["lang","applang"],["nlang","newslang"]].map(x=>`<div class="sec">${t(x[1])}</div><div class="grp">${NAT.map((n,j)=>`<div class="opt ${S.set[x[0]]==j?"on":""}" data-a="lg" data-k="${x[0]}" data-n="${j}"><div class="cd">${LN[j].toUpperCase()}</div><div class="t">${n}</div><span class="ok">${I("check")}</span></div>`).join("")}</div>`).join("");
-KoraX/preview/src/app2.js:79: if(sp=="notif")h=`<div class="grp">${sw("notif","bell","n_news","n_newsd")}${sw("breaking","bolt","n_brk","n_brkd")}${sw("quiet","clock","n_quiet","n_quietd")}</div><div class="sec"> </div><button class="btn ghost" data-a="ptest">${I("bell",20)}${t("n_test")}</button>`;
-KoraX/preview/src/app2.js:80: if(sp=="news")h=`<div class="grp">${seg("sort","filter","sort","",[["foryou",t("foryou")],["new",t("newest")],["top",t("top")]])}${sw("auto","refresh","auto","autod")}${sw("wifiImg","wifi","wifiimg","wifiimgd")}</div>`;
 KoraX/preview/src/data.js:3:news:["الأخبار","News","Actualités","Noticias"],favs:["المفضلة","Favorites","Favoris","Favoritos"],settings:["الإعدادات","Settings","Réglages","Ajustes"],
 KoraX/preview/src/data.js:8:cache:["نعرض آخر أخبار محفوظة على جهازك","Showing saved news from your device","Actualités enregistrées sur votre appareil","Mostrando noticias guardadas en tu dispositivo"],
 KoraX/preview/src/data.js:9:nonews:["مفيش أخبار بالفلتر ده","No news for this filter","Aucune actualité pour ce filtre","Sin noticias para este filtro"],
@@ -931,3 +910,24 @@ KoraX/preview/src/data.js:42:t3:["الأخبار مصدرها جهات خارج�
 KoraX/preview/src/data.js:58:{e:2,h:5,t:["الأهلي يعلن تشكيله الرسمي لمواجهة الغد","Al Ahly announce starting lineup for tomorrow's match","Al Ahly dévoile sa composition pour le match de demain","Al Ahly anuncia su alineación para el partido de mañana"],b:["كشف الجهاز الفني عن القائمة النهائية مع عودة أحد الركائز بعد التعافي.","The coaching staff revealed the final squad with a key player back from injury.","Le staff a dévoilé le groupe final, avec un cadre de retour de blessure.","El cuerpo técnico reveló la lista final con un pilar de vuelta tras lesión."]},
 KoraX/preview/src/data.js:59:{e:4,h:9,t:["ليفربول يحسم موقف تجديد عقد نجمه الأبرز","Liverpool settle star player's contract situation","Liverpool règle le cas de son joueur vedette","El Liverpool resuelve la situación de su estrella"],b:["المفاوضات وصلت لمرحلة متقدمة ومن المتوقع الإعلان خلال أيام.","Talks are at an advanced stage, with an announcement expected within days.","Les discussions sont avancées, annonce attendue sous peu.","Las conversaciones están avanzadas; se espera el anuncio en días."]},
 KoraX/preview/src/data.js:70:C[3]=[{u:F[2],x:["لو جدد هيبقى أحسن خبر في الموسم","If he renews it's the best news of the season","S'il prolonge, ce sera la meilleure nouvelle de la saison","Si renueva será la mejor noticia de la temporada"],l:9,m:0,h:4}];
+KoraX/AUDIT-REPORT.md:5:Reviewed the exact package used by the GitHub Actions APK workflow: `KoraX/capacitor-app/`, including the HTML app, source adapter, package/build files, and tests. Also inspected the separate legacy Android/PWA tree in the repository, the separately supplied intelligent-engine archive, and the current KORAX API/web-hub interfaces. The repository README and workflow confirm that the APK being built is the uploaded-design package; the older `android/` and `korax-app/` tree is not included in that APK and was not overwritten.
+KoraX/AUDIT-REPORT.md:9:1. **Source integration was incomplete.** The app used only the lightweight web hub. The adapter now uses the existing `korax-api` as primary and the web hub as fallback for news/matches.
+KoraX/AUDIT-REPORT.md:10:2. **No real source failover state.** Added per-provider retry, exponential cooldown, health reporting, endpoint discovery from hub config, HTTPS validation, and stale-cache fallback.
+KoraX/AUDIT-REPORT.md:11:3. **Duplicate handling was too weak.** News deduplication now checks canonical URL and normalized title; match deduplication checks source ID and teams/kickoff.
+KoraX/AUDIT-REPORT.md:13:5. **External text could contain markup.** Source text is stripped/normalized before display; images must use HTTPS URLs.
+KoraX/AUDIT-REPORT.md:14:6. **No match detail interaction.** Match cards now open details and display available events, statistics, and lineups.
+KoraX/AUDIT-REPORT.md:15:7. **Standings/player discovery was missing from the UI.** Added remote entity search/profile views, standings tables, and top-scorer lists where the backend has records.
+KoraX/AUDIT-REPORT.md:18:10. **Notification test was misleading.** Removed the simulated test notification and clearly state that background delivery is not configured.
+KoraX/AUDIT-REPORT.md:19:11. **Sample news/match fixtures were embedded.** Removed sample news and match arrays from the production app. No sample match/news records are used as fallback.
+KoraX/AUDIT-REPORT.md:24:- `npm run check`: **passed** (source syntax, test syntax, and inline app script parsing).
+KoraX/AUDIT-REPORT.md:25:- Tests cover real-only mode, normalization, duplicate filtering, safe URLs/text, API schema mapping, retry, fallback, provider cooldown reporting, entity profile/catalogue calls, standings, and top scorers.
+KoraX/AUDIT-REPORT.md:31:- League coverage and player/club photo completeness depend on records currently available in the KORAX backend. Missing images fall back to initials.
+KoraX/AUDIT-REPORT.md:32:- Background push requires Firebase project credentials and native setup; it is not active.
+KoraX/README.md:6:| `preview/` | A browser-openable preview generated from the same Android web app and source adapter. |
+KoraX/README.md:13:- Uses the existing KORAX API as the primary data service and the KORAX web hub as a fallback for news and matches.
+KoraX/README.md:14:- Includes retry/backoff, per-provider health state, cached stale-data fallback, duplicate-news filtering, duplicate-match filtering, and safe URL/text normalization.
+KoraX/README.md:15:- Supports live/upcoming/finished match lists, match details when the source has them, competition standings, top scorers, searchable team/player/competition records, entity profiles, and device-local favorites.
+KoraX/README.md:20:- The current server catalogue and source coverage do not guarantee every league, player, historical match, photo, or crest. Missing verified images fall back to initials.
+KoraX/README.md:21:- Android background push delivery is not configured; the notification settings are local preferences only.
+KoraX/README.md:24:- Automated tests and JavaScript checks pass, but real-device installation, notification behavior, and live-source response quality still require phone testing.
+KoraX/native-starter/docs/AUDIO.md:15:Call `LeagueSoundPlayer(context).play("ucl", settings.sound)` when a league icon is tapped.
