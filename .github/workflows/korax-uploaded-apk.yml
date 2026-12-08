@@ -16,7 +16,8 @@ jobs:
         run: |
           test -f KoraX-uploaded-app.zip
           unzip -o KoraX-uploaded-app.zip
-          test -f KoraX/capacitor-app/capacitor.config.json
+          test -f KoraX/capacitor.config.json
+          test -f KoraX/www/index.html
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -28,22 +29,25 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Capacitor dependencies
-        working-directory: KoraX/capacitor-app
+      - name: Install app dependencies
+        working-directory: KoraX
         run: npm install --no-audit --no-fund
+      - name: Run engine tests
+        working-directory: KoraX
+        run: npm test && npm run check
       - name: Generate Android project
-        working-directory: KoraX/capacitor-app
+        working-directory: KoraX
         run: npx cap add android
       - name: Sync app
-        working-directory: KoraX/capacitor-app
+        working-directory: KoraX
         run: npx cap sync android
       - name: Build debug APK
-        working-directory: KoraX/capacitor-app/android
+        working-directory: KoraX/android
         run: ./gradlew assembleDebug --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: KORAX-uploaded-app-debug
-          path: KoraX/capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: KoraX/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
