@@ -45,7 +45,7 @@ jobs:
               echo
               echo "### $f"
               sed -n '1,650p' "$f"
-            done < <(find KoraX/capacitor-app/www -maxdepth 3 -type f \( -name '*.js' -o -name '*.json' \) | sort)
+            done < <(find KoraX/capacitor-app/www -maxdepth 3 -type f \( -name '*.js' -o -name '*.json' -o -name '*.cjs' \) | sort)
             echo
             echo '## Feature markers'
             grep -RniE 'supabase|notification|push|dedup|duplicate|source|provider|fallback|retry|cooldown|lineup|standings|player|news|serviceWorker|firebase' KoraX/capacitor-app KoraX --include='*.js' --include='*.json' --include='*.md' | head -n 1200 || true
