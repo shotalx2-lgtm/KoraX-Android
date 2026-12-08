@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'KoraX-package-improved.zip'
       - 'KoraX-package-audited.zip'
       - 'KoraX-package-fixed.zip'
       - '.github/workflows/korax-uploaded-apk.yml'
@@ -18,7 +19,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Restore the audited app package
         run: |
-          if [ -f KoraX-package-audited.zip ]; then
+          if [ -f KoraX-package-improved.zip ]; then
+            PACKAGE=KoraX-package-improved.zip
+          elif [ -f KoraX-package-audited.zip ]; then
             PACKAGE=KoraX-package-audited.zip
           else
             PACKAGE=KoraX-package-fixed.zip
