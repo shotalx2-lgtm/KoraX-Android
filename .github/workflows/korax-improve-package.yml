@@ -51,6 +51,7 @@ jobs:
           npm test
           npm run check
           cd ../..
+          rm -rf KoraX/capacitor-app/node_modules
           rm -f KoraX-package-improved.zip
           zip -qr KoraX-package-improved.zip KoraX
           git config user.name "github-actions[bot]"
