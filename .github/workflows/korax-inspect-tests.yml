@@ -1,0 +1,33 @@
+name: Inspect KORAX package tests
+on:
+  push:
+    branches: [korax-new-package-improvements]
+    paths:
+      - '.github/workflows/korax-inspect-tests.yml'
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: korax-new-package-improvements
+      - name: Extract tests and package scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -oq KoraX-package-audited.zip
+          {
+            echo '# KORAX package test inspection'
+            for f in KoraX/capacitor-app/tests/*.cjs KoraX/capacitor-app/scripts/*.cjs KoraX/capacitor-app/package.json; do
+              echo
+              echo "## $f"
+              cat "$f"
+            done
+          } > KORAX-TEST-INSPECTION.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KORAX-TEST-INSPECTION.md
+          git commit -m "chore: inspect KORAX regression tests" || true
+          git push origin korax-new-package-improvements
