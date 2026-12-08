@@ -12,6 +12,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore uploaded app package
+        run: |
+          test -f KoraX-uploaded-app.zip
+          unzip -o KoraX-uploaded-app.zip
+          test -f KoraX/capacitor-app/capacitor.config.json
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
