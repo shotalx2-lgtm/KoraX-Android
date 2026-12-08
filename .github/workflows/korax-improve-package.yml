@@ -1,0 +1,60 @@
+name: Improve audited KORAX package
+on:
+  push:
+    branches: [korax-new-package-improvements]
+    paths:
+      - '.github/workflows/korax-improve-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: korax-new-package-improvements
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Patch only the audited package and run regression checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -oq KoraX-package-audited.zip
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const sourcePath = 'KoraX/capacitor-app/www/sources.js';
+          let source = fs.readFileSync(sourcePath, 'utf8');
+          const before = 'id: String(item.id || url || key), e: entityId';
+          const after = 'id: String(item.id || url || titleKey), e: entityId';
+          if (!source.includes(before)) throw new Error('Expected news id fallback was not found; refusing to patch an unexpected source version.');
+          source = source.replace(before, after);
+          fs.writeFileSync(sourcePath, source);
+          const testPath = 'KoraX/capacitor-app/tests/sources.test.cjs';
+          let tests = fs.readFileSync(testPath, 'utf8');
+          const regression = `
+          test('news without an id or URL gets a stable fallback id', () => {
+            const { helpers } = loadSources(async () => ok([]));
+            const rows = helpers.normalizeNews([{ title: 'خبر بدون رابط' }]);
+            assert.equal(rows.length, 1);
+            assert.equal(rows[0].id, 'خبربدونرابط');
+          });
+          `;
+          if (!tests.includes("news without an id or URL gets a stable fallback id")) {
+            tests += regression;
+            fs.writeFileSync(testPath, tests);
+          }
+          NODE
+          cd KoraX/capacitor-app
+          npm install --no-audit --no-fund
+          npm test
+          npm run check
+          cd ../..
+          rm -f KoraX-package-improved.zip
+          zip -qr KoraX-package-improved.zip KoraX
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KoraX-package-improved.zip
+          git commit -m "fix: harden audited KORAX news normalization" || true
+          git push origin korax-new-package-improvements
