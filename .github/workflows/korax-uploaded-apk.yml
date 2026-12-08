@@ -1,9 +1,10 @@
-name: Build Kora X APK from the uploaded design
+name: Build Kora X APK from audited package
 
 on:
   workflow_dispatch:
   push:
     paths:
+      - 'KoraX-package-audited.zip'
       - 'KoraX-package-fixed.zip'
       - '.github/workflows/korax-uploaded-apk.yml'
 
@@ -15,12 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore the exact uploaded design package
+      - name: Restore the audited app package
         run: |
-          test -f KoraX-package-fixed.zip
-          unzip -oq KoraX-package-fixed.zip
+          if [ -f KoraX-package-audited.zip ]; then
+            PACKAGE=KoraX-package-audited.zip
+          else
+            PACKAGE=KoraX-package-fixed.zip
+          fi
+          test -f "$PACKAGE"
+          unzip -oq "$PACKAGE"
           test -f KoraX/capacitor-app/www/index.html
           test -f KoraX/capacitor-app/www/sources.js
+          test -f KoraX/AUDIT-REPORT.md
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -46,10 +53,10 @@ jobs:
       - name: Build debug APK
         working-directory: KoraX/capacitor-app/android
         run: ./gradlew assembleDebug --no-daemon
-      - name: Upload APK artifact
+      - name: Upload audited APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Kora-X-original-design-debug-apk
+          name: Kora-X-audited-debug-apk
           path: KoraX/capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
