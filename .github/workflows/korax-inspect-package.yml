@@ -1,0 +1,57 @@
+name: Inspect audited KoraX package
+on:
+  push:
+    branches: [korax-new-package-improvements]
+    paths:
+      - '.github/workflows/korax-inspect-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: korax-new-package-improvements
+      - name: Extract and inspect only the audited package
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -oq KoraX-package-audited.zip
+          test -f KoraX/capacitor-app/www/index.html
+          {
+            echo '# KoraX audited package inspection'
+            echo
+            echo 'Generated from KoraX-package-audited.zip only.'
+            echo
+            echo '## File inventory'
+            find KoraX -maxdepth 5 -type f | sort
+            echo
+            echo '## Package metadata'
+            for f in KoraX/capacitor-app/package.json KoraX/capacitor-app/capacitor.config.json KoraX/capacitor-app/capacitor.config.ts KoraX/AUDIT-REPORT.md; do
+              if [ -f "$f" ]; then
+                echo
+                echo "### $f"
+                sed -n '1,260p' "$f"
+              fi
+            done
+            echo
+            echo '## Web app HTML and script references'
+            sed -n '1,360p' KoraX/capacitor-app/www/index.html
+            echo
+            echo '## JavaScript and JSON source files'
+            while IFS= read -r f; do
+              echo
+              echo "### $f"
+              sed -n '1,650p' "$f"
+            done < <(find KoraX/capacitor-app/www -maxdepth 3 -type f \( -name '*.js' -o -name '*.json' \) | sort)
+            echo
+            echo '## Feature markers'
+            grep -RniE 'supabase|notification|push|dedup|duplicate|source|provider|fallback|retry|cooldown|lineup|standings|player|news|serviceWorker|firebase' KoraX/capacitor-app KoraX --include='*.js' --include='*.json' --include='*.md' | head -n 1200 || true
+          } > KORAX-PACKAGE-INSPECTION.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KORAX-PACKAGE-INSPECTION.md
+          git commit -m "chore: inspect audited KORAX package sources" || true
+          git push origin korax-new-package-improvements
