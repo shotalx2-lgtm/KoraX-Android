@@ -1,53 +1,53 @@
-name: Build uploaded KORAX app APK
+name: Build Kora X APK from the uploaded design
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'KoraX-package-fixed.zip'
+      - '.github/workflows/korax-uploaded-apk.yml'
 
 permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Restore uploaded app package
+      - uses: actions/checkout@v4
+      - name: Restore the exact uploaded design package
         run: |
-          test -f KoraX-uploaded-app.zip
-          unzip -o KoraX-uploaded-app.zip
-          test -f KoraX/capacitor.config.json
-          test -f KoraX/www/index.html
-      - name: Set up Java
-        uses: actions/setup-java@v4
+          test -f KoraX-package-fixed.zip
+          unzip -oq KoraX-package-fixed.zip
+          test -f KoraX/capacitor-app/www/index.html
+          test -f KoraX/capacitor-app/www/sources.js
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: android-actions/setup-android@v3
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install app dependencies
-        working-directory: KoraX
+      - name: Install Capacitor dependencies
+        working-directory: KoraX/capacitor-app
         run: npm install --no-audit --no-fund
-      - name: Run engine tests
-        working-directory: KoraX
+      - name: Run automated tests
+        working-directory: KoraX/capacitor-app
         run: npm test && npm run check
-      - name: Generate Android project
-        working-directory: KoraX
+      - name: Generate Android wrapper
+        working-directory: KoraX/capacitor-app
         run: npx cap add android
-      - name: Sync app
-        working-directory: KoraX
+      - name: Sync web app into Android
+        working-directory: KoraX/capacitor-app
         run: npx cap sync android
       - name: Build debug APK
-        working-directory: KoraX/android
+        working-directory: KoraX/capacitor-app/android
         run: ./gradlew assembleDebug --no-daemon
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KORAX-uploaded-app-debug
-          path: KoraX/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Kora-X-original-design-debug-apk
+          path: KoraX/capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
