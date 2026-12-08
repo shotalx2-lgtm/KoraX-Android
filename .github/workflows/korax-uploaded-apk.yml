@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'KoraX-package-fixed.zip'
+      - '.github/workflows/korax-uploaded-apk.yml'
 
 permissions:
   contents: read
