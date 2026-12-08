@@ -1,4 +1,4 @@
-name: Build Kora X APK from improved audited package
+name: Build Kora X APK from clean improved package
 
 on:
   workflow_dispatch:
