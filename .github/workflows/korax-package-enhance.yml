@@ -36,6 +36,13 @@ jobs:
           npm install --no-audit --no-fund
           npm test
           npm run check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Build Android debug APK
         run: |
           cd korax-check/KoraX/capacitor-app
