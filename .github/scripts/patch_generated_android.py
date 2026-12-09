@@ -34,7 +34,7 @@ manifest = {
     }]
 }
 web_manifest = APP / "www/manifest.webmanifest"
-web_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+web_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 web_index = APP / "www/index.html"
 if web_index.is_file():
     html = web_index.read_text(encoding="utf-8")
@@ -50,7 +50,7 @@ if web_index.is_file():
         if 'name="theme-color"' not in html.lower():
             links.append('<meta name="theme-color" content="#050505">')
         if links:
-            html = html[:head_end] + "\\n" + "\\n".join(links) + "\\n" + html[head_end:]
+            html = html[:head_end] + "\n" + "\n".join(links) + "\n" + html[head_end:]
             web_index.write_text(html, encoding="utf-8")
 
 web_assets = ANDROID / "assets/public"
