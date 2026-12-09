@@ -116,14 +116,14 @@ test('live and date routes merge duplicate fixtures using teams and kickoff', as
     put_text(TEST_TARGET, tests)
 
 pkg = json.loads(get_text(PKG_TARGET))
-pkg["version"] = "1.1.1"
+pkg["version"] = "1.1.2"
 put_text(PKG_TARGET, json.dumps(pkg, ensure_ascii=False, indent=2) + "\n")
 
 config = json.loads(get_text(CONFIG_TARGET))
 config["appName"] = "KORAX"
 put_text(CONFIG_TARGET, json.dumps(config, ensure_ascii=False, indent=2) + "\n")
 
-put_text(HTML_TARGET, get_text(HTML_TARGET).replace("1.1.0", "1.1.1"))
+put_text(HTML_TARGET, get_text(HTML_TARGET).replace("1.1.0", "1.1.2").replace("1.1.1", "1.1.2"))
 
 audit = get_text(AUDIT_TARGET).replace("11 tests passed", "12 tests passed")
 if "12. **Cross-route match deduplication.**" not in audit:
@@ -138,6 +138,61 @@ readme = get_text(README_TARGET)
 if "Cross-route match copies" not in readme:
     readme += "\n- Cross-route match copies are merged by normalized teams and kickoff hour, retaining the fullest score/logo/detail payload instead of trusting provider-specific IDs alone.\n"
 put_text(README_TARGET, readme)
+
+# Install the user's supplied artwork as the real app icon, not just a preview image.
+ICON_SOURCE = ROOT / ".github/assets/korax_launcher_icon.webp"
+if not ICON_SOURCE.is_file():
+    raise SystemExit("The supplied KORAX launcher artwork is missing: " + str(ICON_SOURCE))
+icon_bytes = ICON_SOURCE.read_bytes()
+icon_rel = "KoraX/capacitor-app/www/icons/korax-icon.webp"
+files[icon_rel] = (files.get(icon_rel, (None, b""))[0] or __import__("zipfile").ZipInfo(icon_rel), icon_bytes)
+
+manifest_rel = "KoraX/capacitor-app/www/manifest.webmanifest"
+manifest = {
+    "name": "كورة X",
+    "short_name": "كورة X",
+    "lang": "ar",
+    "dir": "rtl",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#050505",
+    "theme_color": "#050505",
+    "icons": [{
+        "src": "icons/korax-icon.webp",
+        "sizes": "512x512",
+        "type": "image/webp",
+        "purpose": "any maskable"
+    }]
+}
+manifest_info = files.get(manifest_rel, (None, b""))[0] or __import__("zipfile").ZipInfo(manifest_rel)
+files[manifest_rel] = (manifest_info, (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+
+html = get_text(HTML_TARGET)
+head_end = html.lower().find("</head>")
+if head_end < 0:
+    raise SystemExit("Could not find </head> in the audited KORAX UI.")
+icon_links = []
+if 'rel="icon"' not in html.lower():
+    icon_links.append('<link rel="icon" type="image/webp" href="icons/korax-icon.webp">')
+if 'rel="apple-touch-icon"' not in html.lower():
+    icon_links.append('<link rel="apple-touch-icon" href="icons/korax-icon.webp">')
+if 'rel="manifest"' not in html.lower():
+    icon_links.append('<link rel="manifest" href="manifest.webmanifest">')
+if 'name="theme-color"' not in html.lower():
+    icon_links.append('<meta name="theme-color" content="#050505">')
+if icon_links:
+    html = html[:head_end] + "\n" + "\n".join(icon_links) + "\n" + html[head_end:]
+put_text(HTML_TARGET, html)
+
+audit = get_text(AUDIT_TARGET)
+if "13. **Immersive Android display.**" not in audit:
+    audit = audit.replace(
+        "## Automated verification",
+        "13. **Immersive Android display.** The generated Capacitor Android activity hides the status and navigation bars, while allowing Android's temporary swipe-to-reveal behavior. The supplied brand image is installed as the launcher icon and PWA icon with a central safe area.\n\n## Automated verification",
+        1
+    )
+put_text(AUDIT_TARGET, audit)
 
 tmp = ARCHIVE.with_suffix(".updated.zip")
 with ZipFile(tmp, "w", ZIP_DEFLATED, compresslevel=9) as target_zip:
