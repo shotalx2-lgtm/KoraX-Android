@@ -66,9 +66,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -s KORAX-1.1.1-debug.apk
+          test -s KORAX-1.1.2-debug.apk
           TAG="korax-1.1.2-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" KORAX-1.1.1-debug.apk \
+          gh release create "$TAG" KORAX-1.1.2-debug.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "KORAX Android 1.1.2 debug build #${GITHUB_RUN_NUMBER}" \
