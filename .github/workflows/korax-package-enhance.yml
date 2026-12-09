@@ -1,0 +1,53 @@
+name: Improve and validate KORAX package
+on:
+  push:
+    branches:
+      - korax-new-package-improvements
+    paths:
+      - .github/workflows/korax-package-enhance.yml
+permissions:
+  contents: write
+jobs:
+  patch-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: korax-new-package-improvements
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Patch the uploaded package without changing its UI
+        run: python3 .github/scripts/patch_korax_package.py
+      - name: Extract the exact patched package
+        run: |
+          mkdir -p "$RUNNER_TEMP/korax-check"
+          unzip -oq KoraX-package-improved.zip -d "$RUNNER_TEMP/korax-check"
+          test -f "$RUNNER_TEMP/korax-check/KoraX/capacitor-app/www/index.html"
+          test -f "$RUNNER_TEMP/korax-check/KoraX/capacitor-app/www/sources.js"
+      - name: Install dependencies and run regression checks
+        working-directory: \${{ runner.temp }}/korax-check/KoraX/capacitor-app
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run check
+      - name: Record patch and commit the build package
+        run: |
+          cat > KORAX-PACKAGE-UPDATE.md <<'EOF'
+          # KORAX package update
+
+          - Retained the uploaded Arabic-first app interface and dark/green styling.
+          - Updated the Android application label to KORAX and package version to 1.1.1.
+          - Fixed cross-route fixture duplication: the same match returned by live and date endpoints is now merged by normalized home/away teams and kickoff hour, while preserving scores, crests, competition identifiers and detail availability.
+          - Added a regression test that exercises different provider IDs for the same fixture.
+          - The package workflow executes the full Node test suite and syntax checks before Android compilation.
+          - Push delivery remains unavailable until Firebase Cloud Messaging credentials and native setup are supplied; no fake background notifications are enabled.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KoraX-package-audited.zip KoraX-package-improved.zip KORAX-PACKAGE-UPDATE.md
+          git commit -m "fix: merge duplicate KORAX fixtures across source routes"
+          git push origin korax-new-package-improvements
