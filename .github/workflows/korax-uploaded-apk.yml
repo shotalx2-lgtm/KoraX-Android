@@ -67,6 +67,8 @@ jobs:
       - name: Sync web app into Android
         working-directory: KoraX/capacitor-app
         run: npx cap sync android
+      - name: Apply KORAX immersive full screen and supplied launcher icon
+        run: python3 .github/scripts/patch_generated_android.py
       - name: Build debug APK
         working-directory: KoraX/capacitor-app/android
         run: ./gradlew assembleDebug --no-daemon
