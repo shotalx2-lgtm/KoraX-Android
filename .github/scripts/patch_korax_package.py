@@ -32,29 +32,6 @@ def put_text(path, value):
     files[path] = (info, value.encode("utf-8"))
 
 src = get_text(PATCH_TARGET)
-if "function matchIdentity(row)" not in src:
-    marker = "  async function matches() {"
-    if marker not in src:
-        raise SystemExit("Could not locate matches() in source adapter")
-    helper = r'''  // One fixture can arrive from both the live-score route and a date route.
-  // Use teams + kickoff hour as a cross-provider identity, not source IDs alone.
-  function matchIdentity(row) {
-    const clean = value => text(value).toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "");
-    const home = clean(row.homeName);
-    const away = clean(row.awayName);
-    const kickoff = Number(row.st || 0);
-    if (!home || !away || !Number.isFinite(kickoff) || kickoff <= 0) return String(row.id || "");
-    return [home, away, Math.floor(kickoff / 3600000)].join("|");
-  }
-  function matchCompleteness(row) {
-    return (row.detailAvailable ? 4 : 0) +
-      (row.homeScore !== null && row.homeScore !== undefined ? 2 : 0) +
-      (row.awayScore !== null && row.awayScore !== undefined ? 2 : 0) +
-      (row.homeLogo ? 1 : 0) + (row.awayLogo ? 1 : 0) +
-      (row.competitionSlug ? 1 : 0);
-  }
-'''
-    src = src.replace(marker, helper + marker, 1)
 old = '''      const unique = new Map(rows.map(item => [item.id, item]));
       if (unique.size) return [...unique.values()].sort((a, b) => a.s - b.s).slice(0, 300);'''
 new = '''      const unique = new Map();
@@ -76,11 +53,33 @@ new = '''      const unique = new Map();
         });
       }
       if (unique.size) return [...unique.values()].sort((a, b) => a.s - b.s).slice(0, 300);'''
+if "function matchIdentity(row)" not in src:
+    marker = "  async function matches() {"
+    if marker not in src:
+        raise SystemExit("Could not locate matches() in source adapter")
     if old not in src:
         raise SystemExit("Could not locate existing ID-only match deduplication block")
+    helper = r'''  // One fixture can arrive from both the live-score route and a date route.
+  // Use teams + kickoff hour as a cross-provider identity, not source IDs alone.
+  function matchIdentity(row) {
+    const clean = value => text(value).toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "");
+    const home = clean(row.homeName);
+    const away = clean(row.awayName);
+    const kickoff = Number(row.st || 0);
+    if (!home || !away || !Number.isFinite(kickoff) || kickoff <= 0) return String(row.id || "");
+    return [home, away, Math.floor(kickoff / 3600000)].join("|");
+  }
+  function matchCompleteness(row) {
+    return (row.detailAvailable ? 4 : 0) +
+      (row.homeScore !== null && row.homeScore !== undefined ? 2 : 0) +
+      (row.awayScore !== null && row.awayScore !== undefined ? 2 : 0) +
+      (row.homeLogo ? 1 : 0) + (row.awayLogo ? 1 : 0) +
+      (row.competitionSlug ? 1 : 0);
+  }
+'''
+    src = src.replace(marker, helper + marker, 1)
     src = src.replace(old, new, 1)
     put_text(PATCH_TARGET, src)
-
 tests = get_text(TEST_TARGET)
 test_name = "test('live and date routes merge duplicate fixtures using teams and kickoff'"
 if test_name not in tests:
