@@ -6,7 +6,8 @@ import re
 import shutil
 
 ROOT = Path.cwd()
-APP = ROOT / "KoraX/capacitor-app"
+PACKAGE_ROOT = ROOT / "KoraX" if (ROOT / "KoraX/capacitor-app").is_dir() else ROOT / "korax-check/KoraX"
+APP = PACKAGE_ROOT / "capacitor-app"
 ANDROID = APP / "android/app/src/main"
 ICON = APP / "www/icons/korax-icon.webp"
 
