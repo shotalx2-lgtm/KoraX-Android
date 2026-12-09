@@ -35,6 +35,33 @@ jobs:
           npm install --no-audit --no-fund
           npm test
           npm run check
+      - name: Build Android debug APK
+        run: |
+          cd "$RUNNER_TEMP/korax-check/KoraX/capacitor-app"
+          npx cap add android
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/KORAX-1.1.1-debug.apk"
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KORAX-1.1.1-debug-apk
+          path: KORAX-1.1.1-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s "KORAX-1.1.1-debug.apk"
+          TAG="korax-v1.1.1-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "KORAX-1.1.1-debug.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "KORAX Android 1.1.1 (build #RUN_NUMBER)" \
+            --notes "Installable KORAX Android debug APK. This is a debug build, not a production-signed release." \
+            --prerelease
       - name: Record patch and commit the build package
         run: |
           cat > KORAX-PACKAGE-UPDATE.md <<'EOF'
