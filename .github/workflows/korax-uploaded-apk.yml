@@ -59,13 +59,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android/app/build.gradle'); s=p.read_text()
-          if 'androidx.work:work-runtime-ktx' not in s: s=s.replace('dependencies {', 'dependencies {' + chr(10) + "    implementation 'androidx.work:work-runtime-ktx:2.10.0'")
+          if 'androidx.work:work-runtime' not in s:
+              s=s.replace('dependencies {', 'dependencies {' + chr(10) + "    implementation 'androidx.work:work-runtime:2.10.0'")
           p.write_text(s)
           p=Path('android/app/src/main/AndroidManifest.xml'); s=p.read_text()
           receiver='''        <receiver android:name="com.korax.news.KoraxWidgetProvider" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/korax_widget_info"/></receiver>'''
           if 'KoraxWidgetProvider' not in s: s=s.replace('</application>', receiver + chr(10) + '    </application>')
           p.write_text(s)
           PY
+          rm -f "$APP/java/com/korax/news/KoraxWidgetProvider.kt"
           cat > "$APP/res/layout/korax_widget.xml" <<'XML'
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:background="#101312">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="KORAX • مباريات وأخبار" android:textColor="#C6FF00" android:textStyle="bold" android:textSize="15sp" android:paddingBottom="7dp"/>
@@ -78,30 +80,87 @@ jobs:
           cat > "$APP/res/xml/korax_widget_info.xml" <<'XML'
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="250dp" android:minHeight="150dp" android:updatePeriodMillis="0" android:initialLayout="@layout/korax_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>
           XML
-          cat > "$APP/java/com/korax/news/KoraxWidgetProvider.kt" <<'KT'
-          package com.korax.news
-          import android.appwidget.AppWidgetManager
-          import android.appwidget.AppWidgetProvider
-          import android.content.Context
-          import androidx.work.*
-          import java.util.concurrent.TimeUnit
-          class KoraxWidgetProvider : AppWidgetProvider() {
-            override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { KoraxWidgetWorker.enqueue(c); ids.forEach { KoraxWidgetWorker.render(c,m,it,"جاري تحميل المباريات","جاري تحميل الأخبار") } }
-            override fun onEnabled(c: Context) { KoraxWidgetWorker.enqueue(c) }
-          }
-          class KoraxWidgetWorker(c: Context, p: WorkerParameters) : Worker(c,p) {
-            override fun doWork(): Result = try { val matches=fetch("/api/matches?mode=live"); val news=fetch("/api/news?language=ar&per_page=5"); val mgr=AppWidgetManager.getInstance(applicationContext); val ids=mgr.getAppWidgetIds(android.content.ComponentName(applicationContext,KoraxWidgetProvider::class.java)); ids.forEach { render(applicationContext,mgr,it,matches,news) }; Result.success() } catch (_: Exception) { Result.retry() }
-            private fun fetch(path: String): String {
-              val conn=java.net.URL("https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-api"+path).openConnection() as java.net.HttpURLConnection
-              conn.connectTimeout=10000; conn.readTimeout=10000; conn.setRequestProperty("Accept","application/json")
-              try { val root=org.json.JSONObject(conn.inputStream.bufferedReader().use { it.readText() }); val arr=when { root.opt("data") is org.json.JSONArray -> root.getJSONArray("data"); root.opt("matches") is org.json.JSONArray -> root.getJSONArray("matches"); root.opt("articles") is org.json.JSONArray -> root.getJSONArray("articles"); else -> org.json.JSONArray() }; val lines=(0 until minOf(arr.length(),4)).mapNotNull { i -> val o=arr.optJSONObject(i) ?: return@mapNotNull null; val h=o.optString("home",o.optString("homeName",o.optString("home_team"))); val a=o.optString("away",o.optString("awayName",o.optString("away_team"))); val t=o.optString("title",o.optString("t")); if(t.isNotBlank()) "• "+t else if(h.isNotBlank() || a.isNotBlank()) "• "+h+" "+o.optString("homeScore","")+"-"+o.optString("awayScore","")+" "+a else null }; return if(lines.isEmpty()) "لا توجد بيانات حاليًا" else lines.joinToString("   •   ") } finally { conn.disconnect() }
+          cat > "$APP/java/com/korax/news/KoraxWidgetProvider.java" <<'JAVA'
+          package com.korax.news;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.app.PendingIntent;
+          import android.widget.RemoteViews;
+          import androidx.work.*;
+          import org.json.*;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.io.*;
+          import java.util.concurrent.TimeUnit;
+          public class KoraxWidgetProvider extends AppWidgetProvider {
+            @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+              KoraxWidgetWorker.enqueue(c);
+              for (int id: ids) render(c,m,id,"جاري تحديث المباريات…","جاري تحديث الأخبار…");
             }
-            companion object {
-              fun enqueue(c: Context) { val wm=WorkManager.getInstance(c); val req=PeriodicWorkRequestBuilder<KoraxWidgetWorker>(15,TimeUnit.MINUTES).build(); wm.enqueueUniquePeriodicWork("korax_widget_refresh",ExistingPeriodicWorkPolicy.KEEP,req); wm.enqueue(OneTimeWorkRequestBuilder<KoraxWidgetWorker>().build()) }
-              fun render(c: Context,m: AppWidgetManager,id: Int,mt: String,nw: String) { val v=android.widget.RemoteViews(c.packageName,R.layout.korax_widget); v.setTextViewText(R.id.matches,"المباريات: "+mt); v.setTextViewText(R.id.news,"الأخبار: "+nw); v.setTextViewText(R.id.updated,"تحديث KORAX"); val launch=c.packageManager.getLaunchIntentForPackage(c.packageName); val pi=android.app.PendingIntent.getActivity(c,id,launch,android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE); v.setOnClickPendingIntent(R.id.matches,pi); v.setOnClickPendingIntent(R.id.news,pi); m.updateAppWidget(id,v) }
+            @Override public void onEnabled(Context c) { KoraxWidgetWorker.enqueue(c); }
+            static void render(Context c, AppWidgetManager m, int id, String matches, String news) {
+              RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.korax_widget);
+              v.setTextViewText(R.id.matches,"المباريات\n"+matches);
+              v.setTextViewText(R.id.news,"الأخبار\n"+news);
+              v.setTextViewText(R.id.updated,"تحديث KORAX");
+              Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+              if(launch!=null) {
+                PendingIntent pi=PendingIntent.getActivity(c,id,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                v.setOnClickPendingIntent(R.id.matches,pi); v.setOnClickPendingIntent(R.id.news,pi);
+              }
+              m.updateAppWidget(id,v);
             }
           }
-          KT
+          class KoraxWidgetWorker extends Worker {
+            KoraxWidgetWorker(Context c, WorkerParameters p) { super(c,p); }
+            @Override public Result doWork() {
+              String matches=fetch("/api/matches?mode=live","matches");
+              String news=fetch("/api/news?language=ar&per_page=5","news");
+              AppWidgetManager m=AppWidgetManager.getInstance(getApplicationContext());
+              int[] ids=m.getAppWidgetIds(new ComponentName(getApplicationContext(),KoraxWidgetProvider.class));
+              for(int id:ids) KoraxWidgetProvider.render(getApplicationContext(),m,id,matches,news);
+              return Result.success();
+            }
+            private String fetch(String path,String kind) {
+              HttpURLConnection c=null;
+              try {
+                c=(HttpURLConnection)new URL("https://hwrsjmdcivdluztnhpxo.supabase.co/functions/v1/korax-api"+path).openConnection();
+                c.setConnectTimeout(10000); c.setReadTimeout(10000); c.setRequestProperty("Accept","application/json");
+                if(c.getResponseCode()<200 || c.getResponseCode()>=300) return "تعذر التحديث مؤقتًا";
+                StringBuilder b=new StringBuilder(); try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) { String line; while((line=r.readLine())!=null)b.append(line); }
+                Object payload=new JSONTokener(b.toString()).nextValue(); JSONArray arr;
+                if(payload instanceof JSONArray) arr=(JSONArray)payload;
+                else { JSONObject root=(JSONObject)payload; Object data=root.opt("data"); if(data instanceof JSONArray) arr=(JSONArray)data; else if(root.opt("matches") instanceof JSONArray) arr=root.getJSONArray("matches"); else if(root.opt("articles") instanceof JSONArray) arr=root.getJSONArray("articles"); else arr=new JSONArray(); }
+                StringBuilder out=new StringBuilder();
+                for(int i=0;i<arr.length() && i<4;i++) {
+                  JSONObject o=arr.optJSONObject(i); if(o==null)continue;
+                  String line;
+                  if("news".equals(kind)) line=o.optString("t",o.optString("title",o.optString("headline","")));
+                  else {
+                    String h=o.optString("homeName",o.optString("home",o.optString("home_team","")));
+                    String a=o.optString("awayName",o.optString("away",o.optString("away_team","")));
+                    if(h.isEmpty() || a.isEmpty()) continue;
+                    String hs=o.has("homeScore")&&!o.isNull("homeScore")?o.optString("homeScore"):"–";
+                    String as=o.has("awayScore")&&!o.isNull("awayScore")?o.optString("awayScore"):"–";
+                    line=h+"  "+hs+" - "+as+"  "+a;
+                  }
+                  if(!line.trim().isEmpty()) { if(out.length()>0)out.append("\n"); out.append("• ").append(line.trim()); }
+                }
+                return out.length()==0?"لا توجد بيانات جديدة":out.toString();
+              } catch(Exception e) { return "تعذر التحديث مؤقتًا"; }
+              finally { if(c!=null)c.disconnect(); }
+            }
+            static void enqueue(Context c) {
+              WorkManager wm=WorkManager.getInstance(c);
+              PeriodicWorkRequest periodic=new PeriodicWorkRequest.Builder(KoraxWidgetWorker.class,15,TimeUnit.MINUTES).build();
+              wm.enqueueUniquePeriodicWork("korax_widget_refresh",ExistingPeriodicWorkPolicy.KEEP,periodic);
+              wm.enqueue(OneTimeWorkRequest.from(KoraxWidgetWorker.class));
+            }
+          }
+          JAVA
       - name: Build debug APK
         working-directory: KoraX/capacitor-app/android
         run: ./gradlew assembleDebug --no-daemon
