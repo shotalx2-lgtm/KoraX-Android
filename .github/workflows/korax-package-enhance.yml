@@ -25,12 +25,12 @@ jobs:
         run: python3 .github/scripts/patch_korax_package.py
       - name: Extract the exact patched package
         run: |
-          mkdir -p "$RUNNER_TEMP/korax-check"
-          unzip -oq KoraX-package-improved.zip -d "$RUNNER_TEMP/korax-check"
-          test -f "$RUNNER_TEMP/korax-check/KoraX/capacitor-app/www/index.html"
-          test -f "$RUNNER_TEMP/korax-check/KoraX/capacitor-app/www/sources.js"
+          mkdir -p korax-check
+          unzip -oq KoraX-package-improved.zip -d korax-check
+          test -f korax-check/KoraX/capacitor-app/www/index.html
+          test -f korax-check/KoraX/capacitor-app/www/sources.js
       - name: Install dependencies and run regression checks
-        working-directory: ${{ runner.temp }}/korax-check/KoraX/capacitor-app
+        working-directory: korax-check/KoraX/capacitor-app
         run: |
           npm install --no-audit --no-fund
           npm test
