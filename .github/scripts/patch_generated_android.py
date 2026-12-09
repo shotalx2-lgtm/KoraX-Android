@@ -10,13 +10,56 @@ PACKAGE_ROOT = ROOT / "KoraX" if (ROOT / "KoraX/capacitor-app").is_dir() else RO
 APP = PACKAGE_ROOT / "capacitor-app"
 ANDROID = APP / "android/app/src/main"
 ICON = APP / "www/icons/korax-icon.webp"
+FALLBACK_ICON = ROOT / ".github/assets/korax_launcher_icon.webp"
 
 if not ICON.is_file():
-    raise SystemExit(f"Missing KORAX launcher artwork: {ICON}")
+    if not FALLBACK_ICON.is_file():
+        raise SystemExit(f"Missing KORAX launcher artwork: {ICON} and fallback: {FALLBACK_ICON}")
+    ICON.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(FALLBACK_ICON, ICON)
 if not ANDROID.is_dir():
     raise SystemExit(f"Capacitor Android project was not generated: {ANDROID}")
 
 config = json.loads((APP / "capacitor.config.json").read_text(encoding="utf-8"))
+
+# Keep the installed web package and PWA icon in sync even when this workflow
+# started from an older audited ZIP before the icon was copied into it.
+manifest = {
+    "name": "كورة X", "short_name": "كورة X", "lang": "ar", "dir": "rtl",
+    "start_url": "./", "scope": "./", "display": "standalone",
+    "background_color": "#050505", "theme_color": "#050505",
+    "icons": [{
+        "src": "icons/korax-icon.webp", "sizes": "512x512",
+        "type": "image/webp", "purpose": "any maskable"
+    }]
+}
+web_manifest = APP / "www/manifest.webmanifest"
+web_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+web_index = APP / "www/index.html"
+if web_index.is_file():
+    html = web_index.read_text(encoding="utf-8")
+    head_end = html.lower().find("</head>")
+    if head_end >= 0:
+        links = []
+        if 'rel="icon"' not in html.lower():
+            links.append('<link rel="icon" type="image/webp" href="icons/korax-icon.webp">')
+        if 'rel="apple-touch-icon"' not in html.lower():
+            links.append('<link rel="apple-touch-icon" href="icons/korax-icon.webp">')
+        if 'rel="manifest"' not in html.lower():
+            links.append('<link rel="manifest" href="manifest.webmanifest">')
+        if 'name="theme-color"' not in html.lower():
+            links.append('<meta name="theme-color" content="#050505">')
+        if links:
+            html = html[:head_end] + "\\n" + "\\n".join(links) + "\\n" + html[head_end:]
+            web_index.write_text(html, encoding="utf-8")
+
+web_assets = ANDROID / "assets/public"
+(web_assets / "icons").mkdir(parents=True, exist_ok=True)
+shutil.copy2(ICON, web_assets / "icons/korax-icon.webp")
+shutil.copy2(web_manifest, web_assets / "manifest.webmanifest")
+if web_index.is_file():
+    shutil.copy2(web_index, web_assets / "index.html")
+
 package_id = str(config.get("appId") or "com.korax.news")
 if not re.fullmatch(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)+", package_id):
     raise SystemExit(f"Invalid Android application id: {package_id}")
