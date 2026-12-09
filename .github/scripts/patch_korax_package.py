@@ -4,7 +4,8 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import json, os
 
-ARCHIVE = Path.cwd() / "KoraX-package-audited.zip"
+ROOT = Path.cwd()
+ARCHIVE = ROOT / "KoraX-package-audited.zip"
 if not ARCHIVE.exists():
     raise SystemExit("KoraX-package-audited.zip is missing")
 
@@ -144,4 +145,8 @@ with ZipFile(tmp, "w", ZIP_DEFLATED, compresslevel=9) as target_zip:
     for path, (info, content) in files.items():
         target_zip.writestr(info, content)
 os.replace(tmp, ARCHIVE)
+# The APK workflow intentionally prefers this explicitly improved package.
+import shutil
+shutil.copy2(ARCHIVE, ROOT / "KoraX-package-improved.zip")
 print("Updated package:", ARCHIVE.name, "bytes:", ARCHIVE.stat().st_size)
+print("Published build input: KoraX-package-improved.zip")
