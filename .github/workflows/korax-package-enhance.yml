@@ -30,7 +30,7 @@ jobs:
           test -f "$RUNNER_TEMP/korax-check/KoraX/capacitor-app/www/index.html"
           test -f "$RUNNER_TEMP/korax-check/KoraX/capacitor-app/www/sources.js"
       - name: Install dependencies and run regression checks
-        working-directory: \${{ runner.temp }}/korax-check/KoraX/capacitor-app
+        working-directory: ${{ runner.temp }}/korax-check/KoraX/capacitor-app
         run: |
           npm install --no-audit --no-fund
           npm test
