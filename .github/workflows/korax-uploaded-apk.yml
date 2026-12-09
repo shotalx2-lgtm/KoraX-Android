@@ -31,6 +31,20 @@ jobs:
           test -f KoraX/capacitor-app/www/index.html
           test -f KoraX/capacitor-app/www/sources.js
           test -f KoraX/AUDIT-REPORT.md
+      - name: Capture app integration details
+        uses: actions/upload-artifact@v4
+        with:
+          name: korax-widget-integration-inspection
+          path: |
+            KoraX/capacitor-app/capacitor.config.json
+            KoraX/capacitor-app/package.json
+            KoraX/capacitor-app/www/sources.js
+            KoraX/capacitor-app/www/index.html
+            KoraX/capacitor-app/tests/sources.test.cjs
+            KoraX/capacitor-app/README.md
+            KoraX/AUDIT-REPORT.md
+          if-no-files-found: error
+          retention-days: 3
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
