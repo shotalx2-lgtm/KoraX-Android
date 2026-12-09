@@ -10,7 +10,7 @@ on:
       - '.github/workflows/korax-uploaded-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -63,3 +63,16 @@ jobs:
           path: KoraX/capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="KoraX/capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          TAG="korax-debug-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "KORAX Android debug build #${GITHUB_RUN_NUMBER}" \
+            --notes "Installable KORAX debug APK built by GitHub Actions. This is a debug build, not a production-signed release." \
+            --prerelease
