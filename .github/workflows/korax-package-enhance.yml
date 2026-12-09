@@ -5,6 +5,7 @@ on:
       - korax-new-package-improvements
     paths:
       - .github/workflows/korax-package-enhance.yml
+      - .github/scripts/patch_korax_package.py
 permissions:
   contents: write
 jobs:
