@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820"><title>LAND CRUISER 2005 · REAL DRIVE</title>
+<style>
+:root{--gold:#e8b34e;--glass:rgba(9,17,24,.78);--line:rgba(255,255,255,.15)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b23;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.brand,.hud,.panel,.control{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 8px 28px #0005}
+.brand{padding:10px 13px;border-radius:14px}.brand b{display:block;letter-spacing:1px;font-size:13px}.brand small{color:#c5cbd0;font-size:10px}
+.hud{padding:9px 13px;border-radius:14px;min-width:115px;text-align:center}.speed{font-size:28px;font-weight:800;line-height:1}.speed small{font-size:10px;color:#b8c0c7}.meta{font-size:10px;color:#d5d9dc;margin-top:5px}
+.actions{position:fixed;top:82px;left:12px;display:flex;flex-direction:column;gap:7px}
+button{font:inherit;color:white;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:12px;padding:10px 13px;font-weight:650;font-size:12px}
+button:active,.pressed{background:#b77c24!important;transform:scale(.97)}
+.bottom{position:fixed;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;gap:10px;pointer-events:none}
+.cluster{display:flex;gap:9px;align-items:end;pointer-events:auto}.control{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none}
+.control.long{width:72px;height:72px;border-radius:20px;font-size:12px;background:rgba(196,127,32,.82)}.control.brake{background:rgba(153,49,39,.78)}
+.center{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.35);border:1px solid #fff2;border-radius:20px;padding:6px 12px;font-size:10px;color:#e7e9eb;white-space:nowrap;pointer-events:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#101820;z-index:5;text-align:center;padding:25px}#loading.hide{display:none}
+.loader{width:34px;height:34px;border:3px solid #ffffff30;border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:800px){.control{width:70px;height:70px}.control.long{width:82px;height:82px}.top{top:20px;left:20px;right:20px}.actions{left:20px;top:100px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="loading"><div><div class="loader"></div><b>LAND CRUISER 2005</b><div style="font-size:12px;color:#adb8c1;margin-top:6px">جاري تجهيز طريق التجربة ثلاثي الأبعاد…</div></div></div>
+<div class="top">
+ <div class="brand"><b>LAND CRUISER <span style="color:var(--gold)">2005</span></b><small>REAL DRIVE · MOBILE PREVIEW</small></div>
+ <div class="hud"><div class="speed" id="speed">0 <small>KM/H</small></div><div class="meta"><span id="gear">D</span> · <span id="area">المدينة</span></div></div>
+</div>
+<div class="actions">
+ <button id="camera">📷 كاميرا خارجية</button><button id="world">🏙️ المدينة / الصحراء</button><button id="lights">🌙 نهار / ليل</button>
+</div>
+<div class="center">اسحب أزرار القيادة أو استخدم أسهم لوحة المفاتيح</div>
+<div class="bottom">
+ <div class="cluster"><div class="control" id="left">◀</div><div class="control" id="right">▶</div></div>
+ <div class="cluster"><div class="control brake" id="brake">فرامل</div><div class="control long" id="gas">اضغط<br>بنزين</div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8eb9d4);scene.fog=new THREE.Fog(0x8eb9d4,65,260);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd7edff,0x51402a,2));
+const sun=new THREE.DirectionalLight(0xffedcf,3.2);sun.position.set(-35,65,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const asphalt=mat(0x30363b),sand=mat(0xc3a06a),concrete=mat(0x777b7e),white=mat(0xe7e5dc,.28,.25),black=mat(0x111820,.45,.15),glass=new THREE.MeshStandardMaterial({color:0x263b49,roughness:.18,metalness:.4}),rubber=mat(0x101214),lamp=new THREE.MeshStandardMaterial({color:0xfff2cb,emissive:0xffd58a,emissiveIntensity:.4});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x9caa8b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(15,520),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,.005,-155);road.receiveShadow=true;scene.add(road);
+const laneMat=mat(0xe8dfc7);for(let z=95;z>-410;z-=13){const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,6),laneMat);dash.position.set(0,.03,z);scene.add(dash)}
+for(const x of [-7.3,7.3]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.04,520),mat(0xd6d1c5));edge.position.set(x,.03,-155);scene.add(edge)}
+const car=new THREE.Group();scene.add(car);
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+box(car,2.05,.72,4.45,white,0,1.05,0);
+box(car,1.94,.77,2.35,white,0,1.77,-.35);
+box(car,1.78,.59,1.2,glass,0,1.82,.92);
+box(car,1.78,.58,1.18,glass,0,1.82,-1.2);
+box(car,1.9,.13,2.25,white,0,2.18,-.35);
+box(car,2.02,.18,1.05,black,0,.78,1.82);box(car,2.02,.18,1.05,black,0,.78,-1.82);
+for(const x of [-1.04,1.04])for(const z of [-1.42,1.42]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.26,20),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.73,z);wheel.castShadow=true;car.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.275,16),mat(0x92999c,.3,.8));hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub)}
+for(const x of [-.72,.72]){box(car,.43,.22,.05,lamp,x,1.22,2.24);box(car,.35,.2,.05,mat(0xb52d22),x,1.22,-2.24)}
+box(car,.16,.55,.12,black,-.88,1.35,2.22);box(car,.16,.55,.12,black,.88,1.35,2.22);
+box(car,.08,.35,.08,black,-1.06,1.65,-.5);box(car,.08,.35,.08,black,1.06,1.65,-.5);
+const grille=box(car,.75,.35,.04,black,0,1.1,2.25);for(let i=-2;i<=2;i++)box(car,.04,.28,.05,mat(0x9ca5a8,.3,.8),i*.14,1.1,2.28);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(2,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.015;car.add(shadow);
+const city=new THREE.Group();scene.add(city);let seed=4;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let side of [-1,1])for(let z=85;z>-350;z-=22){const w=9+rnd()*12,h=8+rnd()*35,d=10+rnd()*12;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.53+rnd()*.08,.12,.25+rnd()*.22),roughness:.9}));b.position.set(side*(17+rnd()*18),h/2,z-rnd()*12);b.castShadow=true;city.add(b);for(let yy=4;yy<h-2;yy+=4)for(let xx=-w/2+1;xx<w/2-1;xx+=3){const win=new THREE.Mesh(new THREE.BoxGeometry(.9,1.1,.05),mat(0x9db9c3,.3,.1));win.position.set(b.position.x+xx,yy,b.position.z+d/2+.03);city.add(win)}}
+const dunes=new THREE.Group();scene.add(dunes);for(let i=0;i<34;i++){for(let s of [-1,1]){const dune=new THREE.Mesh(new THREE.SphereGeometry(1,18,10),sand);dune.scale.set(12+rnd()*20,2+rnd()*5,18+rnd()*22);dune.position.set(s*(20+rnd()*35),-1.1,-i*15-rnd()*20);dune.receiveShadow=true;dunes.add(dune)}}
+city.visible=true;dunes.visible=false;
+let speed=0,steer=0,throttle=0,braking=0,camMode=0,night=false,desert=false,worldX=0;
+function setHold(id,fn){const el=document.getElementById(id);const on=e=>{e.preventDefault();el.classList.add('pressed');fn(true)};const off=e=>{e.preventDefault();el.classList.remove('pressed');fn(false)};el.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,off))}
+setHold('gas',v=>throttle=v?1:0);setHold('brake',v=>braking=v?1:0);setHold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0});setHold('right',v=>{if(v)steer=1;else if(steer===1)steer=0});
+document.querySelector('#camera').onclick=()=>{camMode=1-camMode;document.querySelector('#camera').textContent=camMode?'📷 كاميرا داخلية':'📷 كاميرا خارجية'};
+document.querySelector('#world').onclick=()=>{desert=!desert;city.visible=!desert;dunes.visible=desert;document.querySelector('#area').textContent=desert?'الصحراء':'المدينة';document.querySelector('#world').textContent=desert?'🏙️ الانتقال للمدينة':'🏜️ الانتقال للصحراء';ground.material=desert?sand:mat(0x9caa8b)};
+document.querySelector('#lights').onclick=()=>{night=!night;scene.background=new THREE.Color(night?0x071321:0x8eb9d4);scene.fog.color.copy(scene.background);sun.intensity=night?.35:3.2;scene.children.filter(o=>o.isHemisphereLight).forEach(o=>o.intensity=night?.35:2);document.querySelector('#lights').textContent=night?'☀️ وضع النهار':'🌙 وضع الليل'};
+addEventListener('keydown',e=>{if(['ArrowUp','w'].includes(e.key))throttle=1;if(['ArrowDown','s'].includes(e.key))braking=1;if(['ArrowLeft','a'].includes(e.key))steer=-1;if(['ArrowRight','d'].includes(e.key))steer=1});
+addEventListener('keyup',e=>{if(['ArrowUp','w'].includes(e.key))throttle=0;if(['ArrowDown','s'].includes(e.key))braking=0;if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0});
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;speed+=throttle*23*dt;speed-=braking*48*dt;speed-=(!throttle&&!braking?7:0)*dt;speed=Math.max(0,Math.min(185,speed));car.position.z-=speed/3.6*dt;car.position.x+=steer*(speed/45+.5)*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-5.2,5.2);car.rotation.y=THREE.MathUtils.lerp(car.rotation.y,-steer*.16,dt*3);const spin=speed/3.6*dt/.43;car.children.forEach(o=>{if(o.geometry?.type==='CylinderGeometry'&&o.position.y<1)o.rotation.x+=spin});
+if(car.position.z< -270){car.position.z=40;city.position.z=0;dunes.position.z=0}
+if(camMode===0){const target=new THREE.Vector3(car.position.x,car.position.y+3.8,car.position.z+8.5);camera.position.lerp(target,dt*4);camera.lookAt(car.position.x,1.1,car.position.z-5)}else{camera.position.set(car.position.x,car.position.y+2.35,car.position.z+.15);camera.lookAt(car.position.x,1.8,car.position.z-14)}
+document.querySelector('#speed').innerHTML=Math.round(speed)+' <small>KM/H</small>';document.querySelector('#gear').textContent=speed<1?'N':speed<25?'1':'D';renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});document.querySelector('#loading').classList.add('hide');
+</script></body></html>
