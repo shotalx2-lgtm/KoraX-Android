@@ -1,9 +1,9 @@
-name: Deploy KoraX Web App
+name: Deploy Land Cruiser Preview
 on:
   push:
     branches: [main]
     paths:
-      - 'korax-app/**'
+      - 'index.html'
       - '.github/workflows/web.yml'
   workflow_dispatch:
 permissions:
@@ -29,7 +29,7 @@ jobs:
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: korax-app
+          path: .
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
